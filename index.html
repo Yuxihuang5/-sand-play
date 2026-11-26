@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+<meta name="theme-color" content="#e9ebe8" />
+<title>SAND PLAY — Interactive Sand Art</title>
+<style>
+:root{color-scheme:light;--ink:#282e2a;--muted:#67706d;--panel:rgba(251,252,249,.80);--line:rgba(34,46,41,.12)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#e9ebe8;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:2px solid #567e73;outline-offset:3px}
+#sand,#sandFlow{position:fixed;inset:0;width:100%;height:100%;height:100dvh;display:block}#sand{touch-action:none;cursor:crosshair}#sandFlow{pointer-events:none}
+.top{position:fixed;left:clamp(16px,3vw,42px);right:clamp(16px,3vw,42px);top:clamp(16px,2.8vw,35px);display:flex;justify-content:space-between;align-items:center;gap:16px;pointer-events:none}
+.brand{font-size:clamp(17px,2vw,25px);font-weight:750;letter-spacing:-1.6px;user-select:none}.brand b{font-weight:350;letter-spacing:-1px}
+.actions{display:flex;align-items:center;gap:8px;pointer-events:auto}
+.iconBtn{border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);width:39px;height:39px;display:grid;place-items:center;border-radius:50%;color:var(--ink);transition:background .15s,transform .15s}.iconBtn:hover{background:#fff;transform:translateY(-1px)}.iconBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.panel{position:fixed;left:clamp(14px,3vw,40px);bottom:calc(clamp(14px,3vw,40px) + env(safe-area-inset-bottom));width:min(330px,calc(100vw - 28px));padding:17px 18px 16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 8px 38px rgba(45,52,47,.07)}
+.panelHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.panelTitle{display:flex;align-items:center;gap:9px}.panelToggle{display:none;border:1px solid var(--line);background:#ffffff80;border-radius:100px;padding:7px 12px;font-size:12px;color:#43524a;min-height:34px}.panelContent{display:block}.panelHead strong{font-size:13px;font-weight:650;letter-spacing:.02em}.panelHead span{font-size:10px;color:#858c85;letter-spacing:.08em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}.row>label{font-size:12px;color:#525b56}.value{font-size:11px;font-variant-numeric:tabular-nums;color:#79817a}
+input[type=range]{appearance:none;-webkit-appearance:none;width:138px;height:3px;border-radius:99px;background:#b8c3bd;outline:none}input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#526c60;border:3px solid #f5f7f3;box-shadow:0 0 0 1px #879e92}
+.palettes{display:flex;align-items:center;gap:9px}.swatches{display:flex;gap:3px}.swatches span{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.05)}.smallBtn{border:1px solid var(--line);border-radius:100px;color:#43524a;background:rgba(255,255,255,.4);font-size:10px;padding:6px 8px;min-width:69px}
+.hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(50% - 30px);font-size:12px;color:rgba(51,67,60,.48);pointer-events:none;white-space:nowrap;transition:opacity .4s}.hint.hidden{opacity:0}
+.status{position:fixed;bottom:24px;right:30px;color:#78837c;font-size:10px;letter-spacing:.07em;pointer-events:none}
+.toast{position:fixed;top:85px;left:50%;transform:translateX(-50%) translateY(-8px);background:rgba(40,51,45,.86);color:#fff;border-radius:30px;font-size:12px;padding:9px 15px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:640px){
+ .top{top:calc(12px + env(safe-area-inset-top));left:16px;right:16px;gap:8px}
+ .brand{font-size:18px;letter-spacing:-1.2px}
+ .iconBtn{width:40px;height:40px}.actions{gap:7px}
+ .panel{left:12px;right:12px;width:auto;bottom:calc(10px + env(safe-area-inset-bottom));padding:12px 14px;border-radius:19px;max-height:min(48dvh,390px);overflow:auto;overscroll-behavior:contain}
+ .panelHead{margin:0;min-height:32px}.panelHead strong{font-size:13px}.panelHead span{display:none}
+ .panelToggle{display:block}.panelContent{padding-top:9px}
+ .panel.collapsed .panelContent{display:none}
+ .panel:not(.collapsed) .panelHead{padding-bottom:6px;border-bottom:1px solid var(--line)}
+ .row{margin:12px 0;gap:8px}.row>label{font-size:12px;white-space:nowrap}
+ .palettes{gap:5px}.swatches{gap:2px}.swatches span{width:12px;height:12px}
+ input[type=range]{width:min(36vw,160px);height:4px}input[type=range]::-webkit-slider-thumb{width:23px;height:23px;border-width:5px}
+ .smallBtn{min-height:34px;padding:7px 9px;min-width:66px}
+ .hint{top:34%;font-size:11px;white-space:normal;max-width:75vw;text-align:center;line-height:1.6}
+ .status{display:none}.toast{top:calc(64px + env(safe-area-inset-top))}
+}
+@media(max-width:390px){.panel{padding:10px 12px}.swatches span{width:10px;height:10px}.smallBtn{font-size:9px;min-width:61px}.row{gap:6px}}
+@media(max-height:500px) and (orientation:landscape){
+ .panel{left:auto;right:10px;width:min(265px,40vw);bottom:calc(8px + env(safe-area-inset-bottom));max-height:calc(100dvh - 70px);padding:9px 12px}
+ .top{top:calc(8px + env(safe-area-inset-top))}.hint{top:38%;left:40%}
+ .row{margin:7px 0}input[type=range]{width:88px}.panelContent{padding-top:5px}
+}
+
+/* V2.8 — floating editor launcher; settings stay hidden until requested. */
+.editorLauncher{position:fixed;z-index:12;left:clamp(14px,3vw,40px);bottom:calc(16px + env(safe-area-inset-bottom));width:52px;height:52px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(34,46,41,.15);background:rgba(251,252,249,.9);color:#3e5c50;box-shadow:0 5px 22px rgba(40,52,44,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:transform .18s,background .18s,box-shadow .18s}
+.editorLauncher:hover{transform:translateY(-2px);background:#fff;box-shadow:0 8px 25px rgba(40,52,44,.16)}
+.editorLauncher svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+.editorLauncher[aria-expanded="true"]{background:#dceae1}
+.panel[hidden]{display:none!important}
+.panel{z-index:11;bottom:calc(80px + env(safe-area-inset-bottom));left:clamp(14px,3vw,40px);width:min(342px,calc(100vw - 28px));box-shadow:0 16px 50px rgba(35,49,41,.13)}
+.panelHead{margin-bottom:12px}.panelHead .panelClose{display:grid;place-items:center;width:28px;height:28px;min-width:28px;border:1px solid var(--line);border-radius:50%;background:#fff9;color:#43524a;padding:0;font-size:18px;line-height:1}
+.panelContent{display:block!important}.panelToggle{display:none!important}
+@media(max-width:640px){
+ .editorLauncher{left:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:50px;height:50px}
+ .panel{left:12px;right:auto;width:min(355px,calc(100vw - 24px));bottom:calc(76px + env(safe-area-inset-bottom));max-height:min(63dvh,430px);overflow-y:auto;overscroll-behavior:contain;padding:14px 15px}
+ .panelHead{min-height:30px;margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:9px}
+ .panelHead span{display:inline;font-size:9px}.panelContent{padding-top:0}
+ .row{gap:9px;margin:13px 0}.row>label{font-size:12px}
+ .palettes{gap:6px}.swatches span{width:13px;height:13px}
+ input[type=range]{width:min(37vw,155px)}
+}
+@media(max-width:390px){.panel{padding:12px 13px}.panelHead span{font-size:8px}.palettes{gap:4px}.swatches span{width:11px;height:11px}}
+@media(max-height:500px) and (orientation:landscape){
+ .editorLauncher{left:12px;bottom:calc(10px + env(safe-area-inset-bottom));width:44px;height:44px}
+ .panel{left:68px;right:auto;bottom:calc(8px + env(safe-area-inset-bottom));width:min(315px,calc(100vw - 82px));max-height:calc(100dvh - 18px);padding:10px 14px}
+ .row{margin:9px 0}input[type=range]{width:min(130px,24vw)}
+}
+</style>
+</head>
+<body>
+<canvas id="sand" aria-label="互动沙画画布"></canvas><canvas id="sandFlow" aria-hidden="true"></canvas>
+<header class="top"><div class="brand">SAND <b>PLAY</b></div><nav class="actions" aria-label="画布操作">
+<button class="iconBtn" id="pause" aria-label="暂停或继续" title="暂停 / 继续 (K)"><svg viewBox="0 0 24 24"><path id="pauseIcon" d="M8 5v14M16 5v14"/></svg></button>
+<button class="iconBtn" id="clear" aria-label="清空" title="清空 (D)"><svg viewBox="0 0 24 24"><path d="M3.6 12.6a8.5 8.5 0 1 0 3.7-7.1"/><path d="M3.5 3.5v5.3h5.3"/></svg></button>
+<button class="iconBtn" id="save" aria-label="保存PNG" title="保存 PNG"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg></button>
+</nav></header>
+<div class="hint" id="hint">按住鼠标或触摸屏幕，让细腻的彩色沙流垂直落下</div>
+<button class="editorLauncher" id="editorLauncher" type="button" aria-label="打开沙画编辑设置" aria-controls="controlsPanel" aria-expanded="false" title="编辑沙画参数"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="m16.5 3.5 4 4L9 19l-5 1 1-5L16.5 3.5Z"/><path d="m14.5 5.5 4 4"/></svg></button>
+<aside class="panel" id="controlsPanel" aria-label="沙画参数设置" hidden><div class="panelHead"><div class="panelTitle"><strong>Controls</strong><span>GENERATIVE SAND</span></div><button class="panelClose" id="panelClose" type="button" aria-label="关闭设置">×</button></div><div class="panelContent" id="panelContent">
+<div class="row"><label for="size">沙流宽度</label><div style="display:flex;align-items:center;gap:10px"><input id="size" type="range" min="1" max="22" value="8"/><span class="value" id="sizeValue">8</span></div></div>
+<div class="row"><label for="speed">沙流速度</label><div style="display:flex;align-items:center;gap:10px"><input id="speed" type="range" min="1" max="10" value="5"/><span class="value" id="speedValue">5</span></div></div>
+<div class="row"><label>色彩组合</label><div class="palettes"><div class="swatches" id="swatches"></div><button class="smallBtn" id="palette">RAINBOW ↻</button></div></div>
+<div class="row"><label>色彩模式</label><button class="smallBtn" id="colorMode">分层自动</button></div>
+</div></aside>
+<div class="status" id="status">READY TO POUR</div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(()=>{'use strict';
+const canvas=document.querySelector('#sand'),ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
+const flow=document.querySelector('#sandFlow'),fx=flow.getContext('2d',{alpha:true});
+const $=s=>document.querySelector(s);
+const mobileMq=window.matchMedia('(max-width:640px)');
+const editorLauncher=$('#editorLauncher'),controlsPanel=$('#controlsPanel'),panelClose=$('#panelClose');
+function setPanelOpen(open){controlsPanel.hidden=!open;editorLauncher.setAttribute('aria-expanded',String(open));editorLauncher.setAttribute('aria-label',open?'关闭沙画编辑设置':'打开沙画编辑设置');}
+editorLauncher.addEventListener('click',()=>setPanelOpen(controlsPanel.hidden));
+panelClose.addEventListener('click',()=>{setPanelOpen(false);editorLauncher.focus()});
+document.addEventListener('pointerdown',e=>{if(!controlsPanel.hidden&&!controlsPanel.contains(e.target)&&!editorLauncher.contains(e.target))setPanelOpen(false)},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!controlsPanel.hidden){setPanelOpen(false);editorLauncher.focus()}});
+const palettes=[
+ // 三组色盘以用户上传的三张彩沙瓶照片为参考；颜色按层次循环，不随机打散。
+ {name:'RAINBOW',colors:['#9ADAC2','#8ED8DC','#B7EAF1','#DAC6F1','#F4BED9','#FFB6AC','#FFD095','#FFE6A0','#D7EFB4','#A9E0CB']},
+ {name:'OCEAN',colors:['#102F4E','#24587A','#387BAB','#529ACA','#86C7DE','#C3E5E8','#EBEAE1','#B3D7D5','#74B3C8','#377EAA']},
+ {name:'SUNSET',colors:['#F7A465','#FFBA78','#F9CF87','#F8A9AD','#F7B9C9','#E5ABD1','#D9A2C7','#F6A2A5','#F5C2A1','#E1E7A4']},
+ // 粉白薄荷：参考上传的粉色海报，白色和极浅粉色作为透气的层次。
+ {name:'CANDY',colors:['#FFB3D0','#FFFDF9','#FFE6F0','#D9F9DC','#F7CADD','#FFF8F2','#F6D5E8','#D5F4DA']},
+ // 复古针织条纹：巧克力棕、奶油黄、雾蓝、樱花粉交替。
+ {name:'COCOA',colors:['#80594E','#FFF0C6','#C5DBE3','#F2C3C3','#BDDAE7','#FFF0C8','#775044','#F5C7D0','#D5E5E8','#F8E8C0']}
+];
+let paletteIdx=0,colorIdx=0,auto=true,paused=false,pouring=false,everPoured=false;
+let W=0,H=0,C=0,R=0,D=1,heights=null,contourBias=null;
+let mouseX=0,mouseY=0,previousEmitX=0,previousEmitY=0,streamWidth=8,streamRate=5,emissionAcc=0,autoTimer=0,last=0;
+const pointerTrail=[];
+const falling=[],background='#e9ebe8';
+const random=(a,b)=>a+Math.random()*(b-a);
+function rgba(hex,v){const n=parseInt(hex.slice(1),16);const rr=Math.max(0,Math.min(255,((n>>16)&255)+v));const gg=Math.max(0,Math.min(255,((n>>8)&255)+v));const bb=Math.max(0,Math.min(255,(n&255)+v));return `rgb(${rr},${gg},${bb})`}
+function init(){
+ const rect=canvas.getBoundingClientRect(),old=canvas.width?document.createElement('canvas'):null;
+ let oldHeights=heights,oldC=C,oldR=R;
+ if(old){old.width=canvas.width;old.height=canvas.height;old.getContext('2d').drawImage(canvas,0,0)}
+ W=Math.max(1,Math.round(rect.width));H=Math.max(1,Math.round(rect.height));
+ // Work at native or retina resolution; each settled grain is a sub-CSS-pixel dot on high-DPI screens.
+ D=Math.min(Math.max(devicePixelRatio||1,1),mobileMq.matches?1.6:2,Math.sqrt((mobileMq.matches?1350000:2600000)/(W*H)));
+ D=Math.max(1,D);C=Math.round(W*D);R=Math.round(H*D);
+ canvas.width=C;canvas.height=R;flow.width=C;flow.height=R;
+ ctx.imageSmoothingEnabled=true;fx.imageSmoothingEnabled=true;
+ ctx.fillStyle=background;ctx.fillRect(0,0,C,R);
+ heights=new Int32Array(C);heights.fill(R);
+ contourBias=new Float32Array(C);for(let ix=0;ix<C;ix++)contourBias[ix]=3.8*D*Math.sin(ix/(38*D))+1.6*D*Math.sin(ix/(14*D)+1.7);
+ if(old){
+  let oldH=old.height,oldW=old.width;
+  ctx.drawImage(old,0,0,oldW,oldH,0,0,C,R);
+  if(oldHeights){for(let x=0;x<C;x++){
+   let ix=Math.min(oldC-1,Math.floor(x/C*oldC));heights[x]=Math.max(0,Math.min(R,Math.round(oldHeights[ix]/oldR*R)));
+  }}
+ }
+ mouseX=W*.5;mouseY=H*.2;previousEmitX=mouseX;previousEmitY=mouseY;
+}
+function rebuildColorUi(){const p=palettes[paletteIdx];$('#palette').textContent=p.name+' ↻';$('#swatches').replaceChildren(...p.colors.slice(0,6).map(c=>{const x=document.createElement('span');x.style.background=c;return x}));colorIdx=0;autoTimer=0;}
+// V2.5: time-staggered continuous sand stream; preserve natural dune bands.
+// A particle represents a tiny *packet* of sand, not a single display pixel.
+// Its impact is scattered across a narrow neighbourhood; each packet adds
+// several fine, independently shaded grains, preserving smooth colour bands.
+function settle(x,c){
+ let pos=Math.max(3,Math.min(C-4,Math.round(x)));
+ let dir=0;
+ const repose=.74; // moderately steeper natural slope: increase peak height without a needle
+ for(let iter=0;iter<160;iter++){
+  const y=heights[pos];
+  let best=pos,bestGain=.12;
+  const scan=dir===0?(Math.random()<.5?1:-1):dir;
+  for(let side of [scan,-scan]){
+   if(dir!==0&&side!==dir)continue;
+   for(let delta=1;delta<=5;delta++){
+    const next=pos+side*delta;
+    if(next<3||next>=C-3)break;
+    const crestDistance=Math.min(1,Math.abs(next-x)/(85*D));
+    const localRepose=repose*(.82+.18*crestDistance)+.018*Math.sin(next/(49*D))+.012*Math.sin(next/(17*D)+1.3);
+    const gain=heights[next]-y-delta*localRepose;
+    if(gain>bestGain){bestGain=gain;best=next}
+   }
+  }
+  if(best===pos)break;
+  dir=Math.sign(best-pos);pos=best;
+ }
+ const col=palettes[paletteIdx].colors[c%palettes[paletteIdx].colors.length];
+ const yy=heights[pos]-1;
+ if(yy<0)return;
+ heights[pos]=yy;
+ ctx.fillStyle=rgba(col,Math.round(random(-17,17)));
+ ctx.fillRect(pos,yy,1,1);
+}
+function createParticle(atX,atY,age=0){
+ // Sub-pixel-wide source: many discrete grains, not a fat stamping brush.
+ const widthPx=Math.max(1,streamWidth*D*.48);
+ const x=atX*D+random(-widthPx,widthPx);
+ if(x<3||x>=C-3)return;
+ // Stagger birth times within a rendered frame: do not release all grains
+ // from the exact same height each animation frame (the old dotted stream bug).
+ const vy=random(1900,2500)*D;
+ const bornY=atY*D+random(-1.2,1.2);
+ falling.push({x,y:Math.max(0,bornY+vy*age+1400*D*age*age),vy:vy+2800*D*age,color:colorIdx});
+}
+function advance(dt){
+ // Continuous, thin, vertical free fall: sideways movement is forbidden while airborne.
+ let acc=0;
+ for(let i=falling.length-1;i>=0;i--){
+  const p=falling[i],x=Math.max(2,Math.min(C-3,Math.round(p.x)));
+  p.vy=Math.min(4300*D,p.vy+2800*D*dt);
+  const floor=heights[x];p.y+=p.vy*dt;
+  if(p.y>=floor-1){
+   // Impact diffusion across the local dune shoulder rounds off the summit.
+   const spread=Math.max(7,Math.min(17,H*.019))*D;
+   const offset=(Math.random()+Math.random()+Math.random()-1.5)*spread;
+   const unit=Math.max(3,Math.min(6,Math.round(H/185)+1));
+   for(let grain=0;grain<unit;grain++){
+     settle(x+offset+random(-7,7)*D,p.color);
+   }falling[i]=falling[falling.length-1];falling.pop()}
+  else if(p.y>R+5){falling[i]=falling[falling.length-1];falling.pop()}
+ }
+}
+function drawFlow(){
+ fx.clearRect(0,0,C,R);
+ if(!pouring||paused)return;
+ // A narrow uninterrupted central streak visually connects fast particles between frames.
+ const sx=mouseX*D,sy=mouseY*D,ix=Math.max(2,Math.min(C-3,Math.round(sx)));
+ const ey=Math.max(sy,heights[ix]-1),co=palettes[paletteIdx].colors[colorIdx];
+ if(ey>sy){
+  fx.save();fx.lineCap='round';
+  fx.globalAlpha=.78;fx.strokeStyle=co;fx.lineWidth=Math.max(.85,D*.9);
+  fx.beginPath();fx.moveTo(sx,sy);fx.lineTo(sx,ey);fx.stroke();fx.globalAlpha=.95;
+  // Stable vertical hairline strands, never detached horizontal stripes.
+  const n=Math.min(8,Math.max(2,streamWidth));
+  for(let j=0;j<n;j++){
+   let off=(j-(n-1)/2)/Math.max(1,n-1)*streamWidth*D*.65;
+   fx.globalAlpha=random(.44,.76);fx.lineWidth=random(.4,.76)*D;
+   fx.beginPath();fx.moveTo(sx+off,sy);fx.lineTo(sx+off,ey);fx.stroke();
+  }
+  fx.restore();
+ }
+ fx.fillStyle=co;
+ for(const p of falling){fx.globalAlpha=random(.55,.95);fx.fillRect(p.x,p.y,Math.max(.65,D*.65),Math.max(1.2,D*1.5))}
+ fx.globalAlpha=1;
+}
+function tick(t){const dt=last?Math.min((t-last)/1000,.05):.016;last=t;
+ if(!paused){
+  if(pouring){
+   // Uniformly sample the COMPLETE mouse path recorded since the last frame,
+   // including fast turns. Motion cannot collapse into isolated piles at event
+   // endpoints. Pointer spacing, not event frequency, determines sample positions.
+   const path=[{x:previousEmitX,y:previousEmitY},...pointerTrail,{x:mouseX,y:mouseY}];
+   pointerTrail.length=0;
+   const lengths=[];let pathLength=0;
+   for(let n=1;n<path.length;n++){
+     pathLength+=Math.hypot(path[n].x-path[n-1].x,path[n].y-path[n-1].y);
+     lengths.push(pathLength);
+   }
+   // High-volume flow: slider changes the actual deposited mass, not just speed.
+   emissionAcc+=dt*(2600+streamRate*1350);
+   const count=Math.min(1050,Math.max(Math.floor(emissionAcc),Math.floor(pathLength*D*3.2)));
+   emissionAcc=Math.max(0,emissionAcc-count);
+   for(let i=0;i<count;i++){
+     if(pathLength<.001){createParticle(mouseX,mouseY,dt*(1-(i+.5)/count));continue;}
+     const travel=(i+.5)/count*pathLength;
+     let segment=0;
+     while(segment<lengths.length-1&&lengths[segment]<travel)segment++;
+     const before=segment?lengths[segment-1]:0;
+     const t=(travel-before)/Math.max(.0001,lengths[segment]-before);
+     const a=path[segment],b=path[segment+1];
+     createParticle(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,dt*(1-(i+.5)/count));
+   }
+   previousEmitX=mouseX;previousEmitY=mouseY;
+   autoTimer+=dt;if(auto&&autoTimer>.67){autoTimer=0;colorIdx=(colorIdx+1)%palettes[paletteIdx].colors.length}
+  }
+  if(falling.length)advance(dt);
+ }
+ drawFlow();requestAnimationFrame(tick);
+}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),1500)}
+function setPaused(v){paused=v;$('#pauseIcon').setAttribute('d',paused?'M9 5 9 19 19 12Z':'M8 5v14M16 5v14');$('#status').textContent=paused?'PAUSED':'READY TO POUR';toast(paused?'已暂停':'继续创作')}
+function clear(){falling.length=0;heights.fill(R);ctx.fillStyle=background;ctx.fillRect(0,0,C,R);fx.clearRect(0,0,C,R);toast('画布已清空')}
+function coord(e){const r=canvas.getBoundingClientRect();mouseX=Math.max(2,Math.min(W-2,e.clientX-r.left));mouseY=Math.max(0,Math.min(H-2,e.clientY-r.top))}
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);coord(e);previousEmitX=mouseX;previousEmitY=mouseY;pointerTrail.length=0;pouring=true;if(paused)setPaused(false);if(!everPoured){everPoured=true;$('#hint').classList.add('hidden')}$('#status').textContent='POURING SAND'});
+canvas.addEventListener('pointermove',e=>{coord(e);if(pouring)pointerTrail.push({x:mouseX,y:mouseY});if(pointerTrail.length>250)pointerTrail.splice(0,pointerTrail.length-250)});
+function end(){pouring=false;pointerTrail.length=0;previousEmitX=mouseX;previousEmitY=mouseY;$('#status').textContent=paused?'PAUSED':'READY TO POUR'}
+canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);window.addEventListener('blur',end);
+canvas.addEventListener('wheel',e=>{e.preventDefault();streamWidth=Math.max(1,Math.min(22,streamWidth+(e.deltaY<0?1:-1)));$('#size').value=streamWidth;$('#sizeValue').textContent=streamWidth},{passive:false});
+$('#size').addEventListener('input',e=>{streamWidth=+e.target.value;$('#sizeValue').textContent=streamWidth});
+$('#speed').addEventListener('input',e=>{streamRate=+e.target.value;$('#speedValue').textContent=streamRate});
+$('#palette').addEventListener('click',()=>{paletteIdx=(paletteIdx+1)%palettes.length;rebuildColorUi();toast('色盘：'+palettes[paletteIdx].name)});
+$('#colorMode').addEventListener('click',()=>{auto=!auto;$('#colorMode').textContent=auto?'分层自动':'手动换色';toast(auto?'自动换色已开启':'按空格切换颜色')});
+$('#pause').addEventListener('click',()=>setPaused(!paused));$('#clear').addEventListener('click',clear);
+function save(){const a=document.createElement('a');const out=document.createElement('canvas');out.width=C;out.height=R;const o=out.getContext('2d');o.drawImage(canvas,0,0);o.drawImage(flow,0,0);a.href=out.toDataURL('image/png');a.download='sand-play-'+new Date().toISOString().slice(0,10)+'.png';a.click();toast('已保存高清 PNG')}
+$('#save').addEventListener('click',save);
+window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT','BUTTON'].includes(document.activeElement?.tagName)&&e.code==='Space')return;
+ if(e.code==='Space'){e.preventDefault();colorIdx=(colorIdx+1)%palettes[paletteIdx].colors.length;autoTimer=0;toast('切换沙粒颜色')}
+ else if(e.key.toLowerCase()==='p'){$('#palette').click()}else if(e.key.toLowerCase()==='d')clear();else if(e.key.toLowerCase()==='k')setPaused(!paused)});
+let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(init,180)});
+init();rebuildColorUi();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
